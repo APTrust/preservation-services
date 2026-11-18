@@ -60,7 +60,7 @@ func (v *ObjectTransferValidator) getVerifyFunction() func(*service.TransferFile
 	return func(transferFile *service.TransferFile) (errors []*service.ProcessingError) {
 		// Ensure that this is pulling from the NEW record in target buckets, NOT the old record!
 		for _, record := range transferFile.StorageRecords {
-			v.Context.Logger.Infof("Verifying %s (%s) in %s %s", transferFile.Identifier(), transferFile.UUID, record.Provider, record.Bucket)
+			v.Context.Logger.Infof("Verifying transfer of %s (%s) in %s %s", transferFile.Identifier(), transferFile.UUID, record.Provider, record.Bucket)
 			objInfo, err := v.Context.S3StatObject(
 				record.Provider,
 				record.Bucket,
@@ -68,51 +68,61 @@ func (v *ObjectTransferValidator) getVerifyFunction() func(*service.TransferFile
 			)
 			// Should check err type -> "no such key" should be fatal
 			if err != nil {
-				v.Context.Logger.Errorf("Error for %s (%s) in %s %s: %v", transferFile.Identifier(), transferFile.UUID, record.Provider, record.Bucket, err)
-				errors = append(errors, v.Error(transferFile.Identifier(), err, false))
+				v.Context.Logger.Errorf("Error in transfer of %s (%s) in %s %s: %v", transferFile.Identifier(), transferFile.UUID, record.Provider, record.Bucket, err)
+				errors = append(errors, v.Error(err, false))
 			} else {
 				record.ETag = strings.Replace(objInfo.ETag, "\"", "", -1)
 				record.Size = objInfo.Size
 				if record.Size == transferFile.Size {
-					v.Context.Logger.Infof("Verified %s (%s) is in %s %s with size %d and etag %s", transferFile.Identifier(), transferFile.UUID, record.Provider, record.Bucket, record.Size, record.ETag)
+					v.Context.Logger.Infof("Verified transfer of %s (%s) is in %s %s with size %d and etag %s", transferFile.Identifier(), transferFile.UUID, record.Provider, record.Bucket, record.Size, record.ETag)
 					record.VerifiedAt = time.Now().UTC()
 				} else {
-					err = fmt.Errorf("Preservation size %d does not match recorded file size %d", record.Size, transferFile.Size)
-					v.Context.Logger.Errorf("Error for %s (%s) in %s %s: %v", transferFile.Identifier(), transferFile.UUID, record.Provider, record.Bucket, err)
+					err = fmt.Errorf("Preservation transfer size %d does not match recorded file size %d", record.Size, transferFile.Size)
+					v.Context.Logger.Errorf("Error for transfer of %s (%s) in %s %s: %v", transferFile.Identifier(), transferFile.UUID, record.Provider, record.Bucket, err)
 					record.Error = err.Error()
-					errors = append(errors, v.Error(transferFile.Identifier(), err, false))
+					errors = append(errors, v.Error(err, false))
 				}
 			}
 		}
 
 		// fixity check - if new files are in glacier or deep glacier?
+		gf, err := v.GetGenericFile()
+		checksum := gf.GetLatestChecksum(constants.AlgSha256)
+		if checksum == nil {
+			err := fmt.Errorf("Transfer fixity check: cannot find latest sha256 checksum for file %s (%d)", gf.Identifier, gf.ID)
+			errors = append(errors, v.Error(err, true))
+			return errors
+		}
+
+		actualFixity, url, err := v.CalculateFixity(gf)
+		if err != nil {
+			v.Context.Logger.Error(err)
+			errors = append(errors, v.Error(err, true))
+			return errors
+		}
+		v.Context.Logger.Infof("Transfer fixity check: Preservation file %s (%d) has fixity %s", gf.Identifier, gf.ID, actualFixity)
+		fixityMatched, err := v.RecordFixityEvent(gf, url, checksum.Digest, actualFixity)
+		if err != nil {
+			errors = append(errors, v.Error(err, true))
+			return errors
+		}
+		if !fixityMatched {
+			err = fmt.Errorf("Transfer fixity mismatch for %s (%d) in %s. Expected %s, got %s.", gf.Identifier, gf.ID, url, checksum.Digest, actualFixity)
+			errors = append(errors, v.Error(err, true))
+		} else {
+			v.Context.Logger.Infof("Transfer fixity matched for %s (%d)", gf.Identifier, gf.ID)
+		}
+
+		// If there were no errors found during validation, then this file was considered successfully transferred to the target.
+		// We note this here, because we might have to roll back during the cleanup stage if there were problems
+		transferFile.WasTransferSuccessful = len(errors) == 0
+		v.TransferFileSave(transferFile)
 
 		return errors
 	}
 }
 
-type Checker struct {
-	// Context is the context, which includes config settings and
-	// clients to access S3 and Registry.
-	Context *common.Context
-
-	// GenericFileIdentifier is the identifier of the GenericFile whose fixity
-	// we're checking.
-	GenericFileIdentifier string
-
-	// ID of the file we're checking.
-	GenericFileID int64
-}
-
-// NewChecker creates a new fixity.Checker.
-func NewChecker(context *common.Context, gfId int64) *Checker {
-	return &Checker{
-		Context:       context,
-		GenericFileID: gfId,
-	}
-}
-
-func (c *Checker) Run() (count int, errors []*service.ProcessingError) {
+/*func (c *ObjectTransferValidator) Run() (count int, errors []*service.ProcessingError) {
 	gf, err := c.GetGenericFile()
 	if err != nil {
 		errors = append(errors, c.Error(err, true))
@@ -164,23 +174,23 @@ func (c *Checker) Run() (count int, errors []*service.ProcessingError) {
 		c.Context.Logger.Infof("Fixity matched for %s (%d)", gf.Identifier, gf.ID)
 	}
 	return count, errors
-}
+}*/
 
-func (c *Checker) GetGenericFile() (*registry.GenericFile, error) {
-	resp := c.Context.RegistryClient.GenericFileByID(c.GenericFileID)
+func (c *ObjectTransferValidator) GetGenericFile() (*registry.GenericFile, error) {
+	genericFileID := int64(0)
+	resp := c.Context.RegistryClient.GenericFileByID(genericFileID)
 	if resp.Error != nil {
 		return nil, resp.Error
 	}
 	gf := resp.GenericFile()
-	c.GenericFileIdentifier = gf.Identifier
 	return gf, nil
 }
 
-func (c *Checker) IsGlacierOnlyFile(gf *registry.GenericFile) bool {
+func (c *ObjectTransferValidator) IsGlacierOnlyFile(gf *registry.GenericFile) bool {
 	return strings.HasPrefix(gf.StorageOption, "Glacier")
 }
 
-func (c *Checker) CalculateFixity(gf *registry.GenericFile) (fixity, url string, err error) {
+func (c *ObjectTransferValidator) CalculateFixity(gf *registry.GenericFile) (fixity, url string, err error) {
 	// TODO: Stream S3 download through sha256 hash.
 	preservationBucket, storageRecord, err := restoration.BestRestorationSource(c.Context, gf)
 	if err != nil {
@@ -216,7 +226,7 @@ func (c *Checker) CalculateFixity(gf *registry.GenericFile) (fixity, url string,
 	return fixity, storageRecord.URL, err
 }
 
-func (c *Checker) RecordFixityEvent(gf *registry.GenericFile, url, expectedFixity, actualFixity string) (fixityMatched bool, err error) {
+func (c *ObjectTransferValidator) RecordFixityEvent(gf *registry.GenericFile, url, expectedFixity, actualFixity string) (fixityMatched bool, err error) {
 	fixityMatched = expectedFixity == actualFixity
 	event := c.GetFixityEvent(gf, url, expectedFixity, actualFixity)
 
@@ -233,7 +243,7 @@ func (c *Checker) RecordFixityEvent(gf *registry.GenericFile, url, expectedFixit
 	return fixityMatched, resp.Error
 }
 
-func (c *Checker) GetFixityEvent(gf *registry.GenericFile, url, expectedFixity, actualFixity string) *registry.PremisEvent {
+func (c *ObjectTransferValidator) GetFixityEvent(gf *registry.GenericFile, url, expectedFixity, actualFixity string) *registry.PremisEvent {
 	eventId := uuid.New()
 	object := "Go language crypto/sha256"
 	agent := "http://golang.org/pkg/crypto/sha256/"
@@ -261,10 +271,10 @@ func (c *Checker) GetFixityEvent(gf *registry.GenericFile, url, expectedFixity, 
 	}
 }
 
-func (c *Checker) Error(err error, isFatal bool) *service.ProcessingError {
+func (c *ObjectTransferValidator) Error(err error, isFatal bool) *service.ProcessingError {
 	return service.NewProcessingError(
 		0,
-		c.GenericFileIdentifier,
+		"no ident",
 		err.Error(),
 		isFatal,
 	)

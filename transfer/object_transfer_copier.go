@@ -3,6 +3,7 @@ package transfer
 import (
 	ctx "context"
 	"fmt"
+	"net/http"
 	"net/url"
 	"strconv"
 	"strings"
@@ -12,6 +13,8 @@ import (
 	"github.com/APTrust/preservation-services/models/common"
 	"github.com/APTrust/preservation-services/models/registry"
 	"github.com/APTrust/preservation-services/models/service"
+	"github.com/APTrust/preservation-services/network/glacier"
+	"github.com/APTrust/preservation-services/restoration"
 	"github.com/APTrust/preservation-services/util"
 	"github.com/minio/minio-go/v7"
 )
@@ -57,6 +60,27 @@ func (copier *ObjectTransferCopier) Run() (int, []*service.ProcessingError) {
 	}
 	// TODO check on the following call
 	copier.TransferObjectSave()
+
+	// First off - are we transferring out of a Glacier option?
+	// If so, we must first wait to restore all files into hot storage so we can copy them out.
+
+	/*if isGlacierOption(service.TransferObject.SourceStorageOption) {
+		completed, pending, errored, errors := copier.restoreAllFiles()
+		if completed > 1 && pending == 0 && errored == 0 && len(errors) == 0 {
+
+		}
+		fileCount = completed + pending + errored
+		// If we have no errors but not all files are ready in S3,
+		// return a non-fatal error so the worker will requeue this
+		// item and check it again in a few hours.
+		if len(errors) == 0 && !copier.TransferObject.AllFilesRestored {
+			err := fmt.Errorf("Initiated restore, but files are not yet available in S3. Requeued for later recheck.")
+			errors = append(errors, copier.Error(copier.TransferObject.Identifier, err, false))
+		}
+
+		// !!! do NOT continue down until this is all done if transferring from glacier.
+		// We may need to release these files later
+	}*/
 
 	// First things first. We need to save a temporary record of each file in this object - in Redis.
 	pageNumber := 1
@@ -340,4 +364,110 @@ func GetBatchOfFiles(context *common.Context, objectID int64, pageNumber int) (g
 	params.Set("state", "A")
 	resp := context.RegistryClient.GenericFileList(params)
 	return resp.GenericFiles(), resp.Error
+}
+
+// Restore all of the files belonging to an IntellectualObject.
+func (c *ObjectTransferCopier) restoreAllFiles() (completed, pending, errored int, errors []*service.ProcessingError) {
+	pageNumber := 1
+	for {
+		files, err := GetBatchOfFiles(c.Context, c.TransferObject.ID, pageNumber)
+		if err != nil {
+			errors = append(errors, c.Error(c.TransferObject.ObjectIdentifier, err, false))
+			return completed, pending, errored, errors
+		}
+		for _, gf := range files {
+			restoreStatus, errs := c.requestRestoration(gf)
+			errors = errs
+			switch restoreStatus {
+			case RestoreCompleted:
+				completed++
+			case RestorePending:
+				pending++
+			case RestoreError:
+				errored++
+			}
+		}
+		if len(files) == 0 {
+			break
+		}
+		pageNumber++
+	}
+	return completed, pending, errored, errors
+}
+
+// Glacier response statuses. Pending means the restoration has been
+// requested but not completed. Completed means the item has been copied
+// back to S3. Error means something went wrong.
+const (
+	RestorePending = iota
+	RestoreCompleted
+	RestoreError
+)
+
+// Send the restoration request to Glacier and return the status.
+func (c *ObjectTransferCopier) requestRestoration(gf *registry.GenericFile) (restoreStatus int, errors []*service.ProcessingError) {
+	_, storageRecord, err := restoration.BestRestorationSource(c.Context, gf)
+	if err != nil {
+		errors = append(errors, c.Error(gf.Identifier, err, true))
+		return RestoreError, errors
+	}
+	c.Context.Logger.Infof("For object transfer: Requesting Glacier restore of file '%s' (uuid %s) from %s", gf.Identifier, gf.UUID, storageRecord.URL)
+	statusCode, body, err := glacier.Restore(c.Context, storageRecord.URL)
+	c.Context.Logger.Infof("Response from Glacier (%d): %s", statusCode, body)
+	if err != nil {
+		errors = append(errors, c.Error(gf.Identifier, err, false))
+		return RestoreError, errors
+	}
+	if statusCode == http.StatusNotFound {
+		err = fmt.Errorf("Glacier returned 404 - object not found.")
+		errors = append(errors, c.Error(gf.Identifier, err, true))
+		return RestoreError, errors
+	} else {
+		c.Context.Logger.Infof("Glacier returned StatusCode %d for %s", statusCode, gf.Identifier)
+	}
+
+	switch statusCode {
+	case http.StatusOK:
+		// 200 means item has already been restored to S3
+		c.Context.Logger.Infof("File for transfer %s (%s) has been copied to S3", gf.Identifier, gf.UUID)
+		restoreStatus = RestoreCompleted
+	case http.StatusForbidden:
+		// 403 means item is in S3 storage class, not Glacier.
+		// We'll hit this often when testing on staging and demo,
+		// where items take a day or so to transition from S3
+		// to Glacier. As long as it's in S3, we're OK to proceed.
+		if c.isInS3StorageClass(body) {
+			c.Context.Logger.Infof("File for transfer %s (%s) is already in S3 storage class", gf.Identifier, gf.UUID)
+			restoreStatus = RestoreCompleted
+		} else {
+			// If this is forbidden for some other reason, it's likely
+			// bad credentials or a misconfigured bucket. Neither case
+			// should ever happen, and both require admin intervention.
+			c.Context.Logger.Errorf("File for transfer %s (%s): forbidden, but not because of storage class.", gf.Identifier, gf.UUID)
+			err = fmt.Errorf("Glacier returned status %d: %s", statusCode, body)
+			errors = append(errors, c.Error(gf.Identifier, err, true))
+			restoreStatus = RestoreError
+		}
+	case http.StatusAccepted:
+		// 202/Accepted means the restore request has been queued
+		c.Context.Logger.Infof("Glacier Restoration request for transfer of %s (%s) has been accepted", gf.Identifier, gf.UUID)
+		restoreStatus = RestorePending
+	case http.StatusConflict:
+		// 409/Conflict means restore request is in progress
+		c.Context.Logger.Infof("Glacier Restoration request for transfer of %s (%s) was accepted earlier and is pending", gf.Identifier, gf.UUID)
+		restoreStatus = RestorePending
+	case http.StatusServiceUnavailable:
+		c.Context.Logger.Infof("Glacier Restoration request for transfer of %s (%s) temporarily denied: expedited restore service unavailable. Try again later.", gf.Identifier, gf.UUID)
+		restoreStatus = RestorePending
+	default:
+		err = fmt.Errorf("Glacier returned unexpected status %d: %s", statusCode, body)
+		errors = append(errors, c.Error(gf.Identifier, err, true))
+		restoreStatus = RestoreError
+	}
+	return restoreStatus, errors
+}
+
+func (c *ObjectTransferCopier) isInS3StorageClass(body string) bool {
+	// Body is typically ~200 bytes of XML
+	return strings.Contains(body, "InvalidObjectState")
 }

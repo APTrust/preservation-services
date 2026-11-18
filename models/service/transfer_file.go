@@ -48,10 +48,11 @@ type TransferFile struct {
 	// already-ingested version. (That prevents us having divergent versions
 	// in different preservation buckets. This is publicly documented in the
 	// "Note" at https://aptrust.github.io/userguide/bagging/#allowed-storage-option-values)
-	SourceStorageOption string           `json:"storage_option"`
-	TargetStorageOption string           `json:"storage_option"`
-	StorageRecords      []*StorageRecord `json:"storage_records"`
-	UUID                string           `json:"uuid"`
+	SourceStorageOption   string           `json:"storage_option"`
+	TargetStorageOption   string           `json:"storage_option"`
+	StorageRecords        []*StorageRecord `json:"storage_records"`
+	UUID                  string           `json:"uuid"`
+	WasTransferSuccessful bool             `json:"was_transfer_successful"`
 }
 
 func NewTransferFile(objIdentifier, pathInBag string) *TransferFile {
