@@ -98,6 +98,8 @@ func GetTransferFile(withChecksums, withStorageRecords bool) *service.TransferFi
 	f.SourceStorageOption = "Standard"
 	f.TargetStorageOption = "Glacier-VA"
 	f.UUID = constants.EmptyUUID
+	f.NeedsSave = true
+	f.WasTransferSuccessful = false
 	if withChecksums {
 		f.SetChecksum(GetIngestChecksum(constants.AlgMd5, constants.SourceIngest))
 		f.SetChecksum(GetIngestChecksum(constants.AlgMd5, constants.SourceRegistry))

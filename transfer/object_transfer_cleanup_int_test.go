@@ -6,17 +6,23 @@ package transfer_test
 import (
 	ctx "context"
 	"fmt"
+	"path"
 	"testing"
 
 	"github.com/APTrust/preservation-services/constants"
 	"github.com/APTrust/preservation-services/ingest"
 	"github.com/APTrust/preservation-services/models/common"
+	"github.com/APTrust/preservation-services/util/testutil"
 	"github.com/minio/minio-go/v7"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
 
 const cleanupItemID = 44313
+
+func getBagPath(folder, filename string) string {
+	return path.Join(testutil.PathToTestData(), "int_test_bags", folder, filename)
+}
 
 func TestNewCleanup(t *testing.T) {
 	context := common.NewContext()

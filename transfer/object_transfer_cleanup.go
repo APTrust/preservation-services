@@ -33,12 +33,11 @@ func NewObjectTransferCleanup(context *common.Context, workItemID int64, transfe
 }
 
 func (c *ObjectTransferCleanup) Run() (fileCount int, errors []*service.ProcessingError) {
-	ready := false
-	if ready {
-		fileCount, errors = c.deleteFilesFromSourceIfReady()
-
-		// Save IntellectualObject metadata - StorageOption is now TargetStorageOption
-	}
+	//ready := false
+	//if ready {
+	// fileCount, errors = c.deleteFilesFromSourceIfReady()
+	// Save IntellectualObject metadata - StorageOption is now TargetStorageOption
+	//}
 	if len(errors) == 0 {
 		c.Context.Logger.Infof("Deleting WorkItem %d from Redis", c.WorkItemID)
 		_, err := c.Context.RedisClient.WorkItemDelete(c.WorkItemID)
@@ -51,12 +50,20 @@ func (c *ObjectTransferCleanup) Run() (fileCount int, errors []*service.Processi
 	}
 	entireObjectTransferredSuccessfully := false
 	if entireObjectTransferredSuccessfully {
-		c.deleteFilesFromSourceIfReady()
+		deletedFilesCount, err := c.deleteFilesFromSourceIfReady()
 
-		// Update Storage Records
-		// Update object class in Registry DB
+		if err != nil {
+			// errors = append(errors, c.Error(c.TransferObject.Identifier(), err, false))
+		}
 
-		// Update Historical Stats for correct billing in the next month
+		if deletedFilesCount != fileCount {
+			// Report error
+		} else {
+			// Update PREMIS replication and deletion
+			// Update Storage Records and Storage URL
+			// Update object class in Registry DB on object
+			// Update Historical Stats for correct billing in the next month - updating each GenericFile
+		}
 	} else {
 		c.rollBackFailedTransfer()
 	}

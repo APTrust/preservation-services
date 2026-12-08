@@ -26,7 +26,7 @@ func TestNewTransferFile(t *testing.T) {
 	assert.True(t, f.NeedsSave)
 	assert.Equal(t, "data/image.jpg", f.PathInBag)
 	assert.Equal(t, "Standard", f.SourceStorageOption)
-	assert.Equal(t, "Glacier", f.TargetStorageOption)
+	// There is no default TargetStorageOption.
 	assert.NotNil(t, f.StorageRecords)
 }
 
@@ -709,4 +709,4 @@ func TestNewTransferFileReplicationEvent(t *testing.T) {
 	assert.Equal(t, "Replication record VerifiedAt cannot be empty", err.Error())
 }
 
-const TransferFileJson = `{"checksums":[{"algorithm":"md5","datetime":"0001-01-01T00:00:00Z","digest":"md5:ingest","source":"ingest"},{"algorithm":"md5","datetime":"0001-01-01T00:00:00Z","digest":"md5:registry","source":"registry"}],"copied_to_staging_at":"0001-01-01T00:00:00Z","error_message":"no error","file_format":"text/javascript","file_modified":"1904-06-16T15:04:05Z","format_identified_at":"0001-01-01T00:00:00Z","id":999,"institution_id":9855,"intellectual_object_id":4432,"is_reingest":false,"mtime":"0001-01-01T00:00:00Z","needs_save":true,"object_identifier":"test.edu/some-bag","path_in_bag":"data/text/file.txt","registry_urls":[],"saved_to_registry_at":"0001-01-01T00:00:00Z","size":5555,"storage_option":"Standard","storage_records":[{"bucket":"","error":"","etag":"","provider":"","size":0,"stored_at":"1904-06-16T15:04:05Z","url":"https://example.com/storage/record/1","verified_at":"0001-01-01T00:00:00Z"},{"bucket":"","error":"","etag":"","provider":"","size":0,"stored_at":"1904-06-16T15:04:05Z","url":"https://example.com/storage/record/2","verified_at":"0001-01-01T00:00:00Z"}],"uuid":"00000000-0000-0000-0000-000000000000"}`
+const TransferFileJson = `{"checksums":[{"algorithm":"md5","datetime":"0001-01-01T00:00:00Z","digest":"md5:ingest","source":"ingest"},{"algorithm":"md5","datetime":"0001-01-01T00:00:00Z","digest":"md5:registry","source":"registry"}],"error_message":"no error","file_format":"text/javascript","id":999,"institution_id":9855,"intellectual_object_id":4432,"needs_save":true,"object_identifier":"test.edu/some-bag","path_in_bag":"data/text/file.txt","registry_urls":[],"size":5555,"storage_records":[{"bucket":"","error":"","etag":"","provider":"","size":0,"stored_at":"1904-06-16T15:04:05Z","url":"https://example.com/storage/record/1","verified_at":"0001-01-01T00:00:00Z"},{"bucket":"","error":"","etag":"","provider":"","size":0,"stored_at":"1904-06-16T15:04:05Z","url":"https://example.com/storage/record/2","verified_at":"0001-01-01T00:00:00Z"}],"uuid":"00000000-0000-0000-0000-000000000000","was_transfer_successful":false}`
