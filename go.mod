@@ -1,6 +1,6 @@
 module github.com/APTrust/preservation-services
 
-go 1.26.10
+go 1.27.4
 
 require (
 	github.com/go-redis/redis/v7 v7.4.1
