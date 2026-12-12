@@ -1,6 +1,6 @@
 # APTrust Preservation Services
 
-This is the completed rewrite of APTrust's Exchange services and related infrasrtucture. The goals
+This is the completed rewrite of APTrust's Exchange services and related infrastructure. The goals
 are:
 
 * Simpler, more modular code
