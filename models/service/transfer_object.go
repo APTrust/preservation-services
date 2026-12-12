@@ -465,10 +465,10 @@ func (obj *TransferObject) NewObjectCreationEvent() *registry.PremisEvent {
 		Detail:               "Object created",
 		Outcome:              constants.StatusSuccess,
 		OutcomeDetail:        "Intellectual object created",
-		Object:               "APTrust preservation services",
+		Object:               constants.EventObjectPreserv,
 		IntellectualObjectID: obj.ID,
 		InstitutionID:        obj.InstitutionID,
-		Agent:                "https://github.com/APTrust/preservation-services",
+		Agent:                constants.EventAgentPreserv,
 		OutcomeInformation:   "Object created, files copied to preservation storage",
 	}
 }
@@ -486,10 +486,10 @@ func (obj *TransferObject) NewObjectIngestEvent() *registry.PremisEvent {
 		Detail:               "Copied files to perservation storage",
 		Outcome:              constants.StatusSuccess,
 		OutcomeDetail:        fmt.Sprintf("%d files copied", obj.FileCount),
-		Object:               "Minio S3 client",
+		Object:               constants.EventObjectMinio,
 		IntellectualObjectID: obj.ID,
 		InstitutionID:        obj.InstitutionID,
-		Agent:                constants.S3ClientName,
+		Agent:                constants.EventAgentMinioV7,
 		OutcomeInformation:   "Multipart put using s3 etags",
 	}
 }
@@ -507,10 +507,10 @@ func (obj *TransferObject) NewObjectIdentifierEvent() *registry.PremisEvent {
 		Detail:               "Assigned object identifier " + obj.Identifier(),
 		Outcome:              constants.StatusSuccess,
 		OutcomeDetail:        obj.Identifier(),
-		Object:               "APTrust preservation services",
+		Object:               constants.EventObjectPreserv,
 		IntellectualObjectID: obj.ID,
 		InstitutionID:        obj.InstitutionID,
-		Agent:                "https://github.com/APTrust/preservation-services",
+		Agent:                constants.EventAgentPreserv,
 		OutcomeInformation:   "Institution domain + tar file name",
 	}
 }
@@ -528,10 +528,10 @@ func (obj *TransferObject) NewObjectRightsEvent() *registry.PremisEvent {
 		Detail:               "Assigned object access rights",
 		Outcome:              constants.StatusSuccess,
 		OutcomeDetail:        obj.Access(),
-		Object:               "APTrust preservation services",
+		Object:               constants.EventObjectPreserv,
 		IntellectualObjectID: obj.ID,
 		InstitutionID:        obj.InstitutionID,
-		Agent:                "https://github.com/APTrust/preservation-services",
+		Agent:                constants.EventAgentPreserv,
 		OutcomeInformation:   "Set access to " + obj.Access(),
 	}
 }
