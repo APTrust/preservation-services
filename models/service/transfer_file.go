@@ -553,8 +553,6 @@ func (f *TransferFile) NewFileTransferEvent() (*registry.PremisEvent, error) {
 		GenericFileIdentifier:        f.Identifier(),
 		InstitutionID:                f.InstitutionID,
 		IntellectualObjectID:         f.IntellectualObjectID,
-		CreatedAt:                    timestamp,
-		UpdatedAt:                    timestamp,
 	}, nil
 }
 
@@ -583,8 +581,6 @@ func (f *TransferFile) NewFileFixityCheckEvent(manifestChecksum *IngestChecksum)
 		GenericFileIdentifier:        f.Identifier(),
 		InstitutionID:                f.InstitutionID,
 		IntellectualObjectID:         f.IntellectualObjectID,
-		CreatedAt:                    timestamp,
-		UpdatedAt:                    timestamp,
 	}
 }
 
@@ -608,8 +604,6 @@ func (f *TransferFile) NewFileDigestEvent(ingestChecksum *IngestChecksum) *regis
 		GenericFileIdentifier:        f.Identifier(),
 		InstitutionID:                f.InstitutionID,
 		IntellectualObjectID:         f.IntellectualObjectID,
-		CreatedAt:                    timestamp,
-		UpdatedAt:                    timestamp,
 	}
 }
 
@@ -643,8 +637,6 @@ func (f *TransferFile) NewFileIdentifierEvent(identifier, identifierType string)
 		GenericFileIdentifier:        f.Identifier(),
 		InstitutionID:                f.InstitutionID,
 		IntellectualObjectID:         f.IntellectualObjectID,
-		CreatedAt:                    timestamp,
-		UpdatedAt:                    timestamp,
 	}, nil
 }
 
@@ -674,8 +666,6 @@ func (f *TransferFile) NewFileReplicationEvent(replicationRecord *StorageRecord)
 		GenericFileIdentifier:        f.Identifier(),
 		InstitutionID:                f.InstitutionID,
 		IntellectualObjectID:         f.IntellectualObjectID,
-		CreatedAt:                    timestamp,
-		UpdatedAt:                    timestamp,
 	}, nil
 }
 

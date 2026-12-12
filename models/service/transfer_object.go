@@ -470,8 +470,6 @@ func (obj *TransferObject) NewObjectCreationEvent() *registry.PremisEvent {
 		InstitutionID:        obj.InstitutionID,
 		Agent:                "https://github.com/APTrust/preservation-services",
 		OutcomeInformation:   "Object created, files copied to preservation storage",
-		CreatedAt:            timestamp,
-		UpdatedAt:            timestamp,
 	}
 }
 
@@ -493,8 +491,6 @@ func (obj *TransferObject) NewObjectIngestEvent() *registry.PremisEvent {
 		InstitutionID:        obj.InstitutionID,
 		Agent:                constants.S3ClientName,
 		OutcomeInformation:   "Multipart put using s3 etags",
-		CreatedAt:            timestamp,
-		UpdatedAt:            timestamp,
 	}
 }
 
@@ -516,8 +512,6 @@ func (obj *TransferObject) NewObjectIdentifierEvent() *registry.PremisEvent {
 		InstitutionID:        obj.InstitutionID,
 		Agent:                "https://github.com/APTrust/preservation-services",
 		OutcomeInformation:   "Institution domain + tar file name",
-		CreatedAt:            timestamp,
-		UpdatedAt:            timestamp,
 	}
 }
 
@@ -539,7 +533,5 @@ func (obj *TransferObject) NewObjectRightsEvent() *registry.PremisEvent {
 		InstitutionID:        obj.InstitutionID,
 		Agent:                "https://github.com/APTrust/preservation-services",
 		OutcomeInformation:   "Set access to " + obj.Access(),
-		CreatedAt:            timestamp,
-		UpdatedAt:            timestamp,
 	}
 }

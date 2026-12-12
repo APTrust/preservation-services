@@ -372,7 +372,7 @@ func (b *IngestBase) IngestObjectGet(workItem *registry.WorkItem) (*service.Inge
 		if s3Err != nil && strings.Contains(s3Err.Error(), "key does not exist") {
 			errMsg += "Also, the bag is no longer in the receiving bucket. It may have been deleted due to validation failure or completed ingest, or the depositor may have deleted it."
 		}
-		return nil, fmt.Errorf(errMsg)
+		return nil, fmt.Errorf("%s", errMsg)
 	}
 	return service.NewIngestObject(
 		workItem.Bucket,
@@ -571,7 +571,7 @@ func (b *IngestBase) ObjectAlreadyIngested(workItem *registry.WorkItem) bool {
 		ingestObject, _ := b.IngestObjectGet(workItem)
 
 		eventFilters := url.Values{}
-		eventFilters.Add("event_type", constants.EventIngestion)
+		eventFilters.Add("event_type", strconv.FormatInt(constants.EventIngestion, 10))
 		eventFilters.Add("intellectual_object_id", strconv.FormatInt(obj.ID, 10))
 		eventFilters.Add("generic_file_id__is_null", "true")
 		eventFilters.Add("date_time__gteq", workItem.CreatedAt.Format(time.RFC3339))

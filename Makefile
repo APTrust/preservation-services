@@ -46,9 +46,9 @@ init: ## Start dependent services for integration tests and development
 	done
 #	- @docker network create --attachable ps_test_network
 	- @docker run --name redis -d -p 6379 redis:6.0.1-alpine redis-server --appendonly yes
-	- @docker run --name nsqlookup -d -p 4160 nsqio/nsq:v1.2.0 nsqlookupd
-	- @docker run --name nsqd -d -p 4151 nsqio/nsq:v1.2.0 nsqd --lookupd-tcp-address=127.0.0.1:4160 --data-path /tmp/nsq
-	- @docker run --name nsqadmin -d -p 4171:4171 nsqio/nsq:v1.2.0 nsqadmin --lookupd-http-address=nslookupd:4161
+	- @docker run --name nsqlookup -d -p 4160 nsqio/nsq:v1.3.0 nsqlookupd
+	- @docker run --name nsqd -d -p 4151 nsqio/nsq:v1.3.0 nsqd --lookupd-tcp-address=127.0.0.1:4160 --data-path /tmp/nsq
+	- @docker run --name nsqadmin -d -p 4171:4171 nsqio/nsq:v1.3.0 nsqadmin --lookupd-http-address=nslookupd:4161
 	- @docker run --name minio -d -p 9899 minio/minio minio server --quiet --address=127.0.0.1:9899 ~/tmp/minio
 	- @docker run --name pharos -d -e PHAROS_ROOT
 
@@ -75,7 +75,7 @@ build: ## Build the Preservation-Services containers
 	@for app in $$(find ./apps -name *.go); do \
 		APP_NAME=$$(basename $$app .go); \
 		echo "Building $$APP_NAME" Docker container ${DOCKER_TAG_NAME}; \
-		docker buildx build --platform=linux/amd64,linux/arm64 --build-arg PSERVICE=$$APP_NAME --build-arg OUTPUT_DIR=${OUTPUT_DIR} -t aptrust/$$APP_NAME:${DOCKER_TAG_NAME} -t aptrust/$$APP_NAME -f Dockerfile.build . ; \
+		docker buildx build --platform=linux/arm64,linux/amd64 --build-arg PSERVICE=$$APP_NAME --build-arg OUTPUT_DIR=${OUTPUT_DIR} -t aptrust/$$APP_NAME:${DOCKER_TAG_NAME} -t aptrust/$$APP_NAME -f Dockerfile.build . ; \
 	done
 
 up: ## Start Preservation service containers
