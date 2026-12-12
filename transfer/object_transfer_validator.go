@@ -245,8 +245,6 @@ func (c *ObjectTransferValidator) RecordFixityEvent(gf *registry.GenericFile, ur
 
 func (c *ObjectTransferValidator) GetFixityEvent(gf *registry.GenericFile, url, expectedFixity, actualFixity string) *registry.PremisEvent {
 	eventId := uuid.New()
-	object := "Go language crypto/sha256"
-	agent := "http://golang.org/pkg/crypto/sha256/"
 	outcomeInformation := fmt.Sprintf("Fixity matches at %s: %s", url, actualFixity)
 	outcome := string(constants.StatusSuccess)
 	if expectedFixity != actualFixity {
@@ -255,7 +253,7 @@ func (c *ObjectTransferValidator) GetFixityEvent(gf *registry.GenericFile, url, 
 		c.Context.Logger.Errorf("GenericFile %s: %s", gf.Identifier, outcomeInformation)
 	}
 	return &registry.PremisEvent{
-		Agent:                 agent,
+		Agent:                 constants.EventAgentSHA256,
 		DateTime:              time.Now().UTC(),
 		Detail:                "Fixity check against registered hash",
 		EventType:             constants.EventFixityCheck,
@@ -264,7 +262,7 @@ func (c *ObjectTransferValidator) GetFixityEvent(gf *registry.GenericFile, url, 
 		Identifier:            eventId.String(),
 		InstitutionID:         gf.InstitutionID,
 		IntellectualObjectID:  gf.IntellectualObjectID,
-		Object:                object,
+		Object:                constants.EventObjectSHA256,
 		Outcome:               outcome,
 		OutcomeDetail:         fmt.Sprintf("%s:%s", constants.AlgSha256, actualFixity),
 		OutcomeInformation:    outcomeInformation,
