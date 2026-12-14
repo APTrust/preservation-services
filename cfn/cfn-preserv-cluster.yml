@@ -3721,6 +3721,711 @@ Resources:
       RequiresCompatibilities:
       - FARGATE
 
+  ObjecttransfercopierServiceDiscoveryEntry:
+    Type: AWS::ServiceDiscovery::Service
+    Properties:
+      Description: '"objecttransfercopier" service discovery entry in Cloud
+        Map'
+      DnsConfig:
+        DnsRecords:
+        - TTL: 60
+          Type: A
+        RoutingPolicy: MULTIVALUE
+      HealthCheckCustomConfig:
+        FailureThreshold: 1
+      Name: objecttransfercopier.preserv
+      NamespaceId:
+        Fn::ImportValue: !Sub "NameSpace-${DNS}"
+
+
+  ObjecttransfercopierTaskDefinition:
+    Type: AWS::ECS::TaskDefinition
+    Properties:
+      ContainerDefinitions:
+      - Command:
+        - us-east-1.compute.internal
+        - !Ref "DNS"
+        Essential: false
+        Image: 997427182289.dkr.ecr.us-east-1.amazonaws.com/docker-hub/docker/ecs-searchdomain-sidecar:latest
+        LogConfiguration:
+          LogDriver: awslogs
+          Options:
+            awslogs-group: !Ref LogGroup
+            awslogs-region: !Ref AWS::Region
+            awslogs-stream-prefix: sidecar
+        Name: Ingestpreservationuploader_ResolvConf_InitContainer
+      - DependsOn:
+        - Condition: SUCCESS
+          ContainerName: Ingestpreservationuploader_ResolvConf_InitContainer
+        Secrets:
+        - Name: MAX_DAYS_SINCE_LAST_FIXITY
+          ValueFrom: !Sub arn:aws:ssm:us-east-1:997427182289:parameter/${Envn}/PRESERV/MAX_DAYS_SINCE_LAST_FIXITY
+        - Name: LOG_DIR
+          ValueFrom: !Sub arn:aws:ssm:us-east-1:997427182289:parameter/${Envn}/PRESERV/LOG_DIR
+        - Name: APT_DELETE_BUFFER_SIZE
+          ValueFrom: !Sub arn:aws:ssm:us-east-1:997427182289:parameter/${Envn}/PRESERV/APT_DELETE_BUFFER_SIZE
+        - Name: APT_DELETE_WORKERS
+          ValueFrom: !Sub arn:aws:ssm:us-east-1:997427182289:parameter/${Envn}/PRESERV/APT_DELETE_WORKERS
+        - Name: APT_FIXITY_BUFFER_SIZE
+          ValueFrom: !Sub arn:aws:ssm:us-east-1:997427182289:parameter/${Envn}/PRESERV/APT_FIXITY_BUFFER_SIZE
+        - Name: APT_FIXITY_WORKERS
+          ValueFrom: !Sub arn:aws:ssm:us-east-1:997427182289:parameter/${Envn}/PRESERV/APT_FIXITY_WORKERS
+        - Name: FILE_RESTORER_BUFFER_SIZE
+          ValueFrom: !Sub arn:aws:ssm:us-east-1:997427182289:parameter/${Envn}/PRESERV/FILE_RESTORER_BUFFER_SIZE
+        - Name: FILE_RESTORER_WORKERS
+          ValueFrom: !Sub arn:aws:ssm:us-east-1:997427182289:parameter/${Envn}/PRESERV/FILE_RESTORER_WORKERS
+        - Name: GLACIER_RESTORER_BUFFER_SIZE
+          ValueFrom: !Sub arn:aws:ssm:us-east-1:997427182289:parameter/${Envn}/PRESERV/GLACIER_RESTORER_BUFFER_SIZE
+        - Name: GLACIER_RESTORER_WORKERS
+          ValueFrom: !Sub arn:aws:ssm:us-east-1:997427182289:parameter/${Envn}/PRESERV/GLACIER_RESTORER_WORKERS
+        - Name: INGEST_CLEANUP_BUFFER_SIZE
+          ValueFrom: !Sub arn:aws:ssm:us-east-1:997427182289:parameter/${Envn}/PRESERV/INGEST_CLEANUP_BUFFER_SIZE
+        - Name: INGEST_CLEANUP_WORKERS
+          ValueFrom: !Sub arn:aws:ssm:us-east-1:997427182289:parameter/${Envn}/PRESERV/INGEST_CLEANUP_WORKERS
+        - Name: INGEST_FORMAT_IDENTIFIER_BUFFER_SIZE
+          ValueFrom: !Sub arn:aws:ssm:us-east-1:997427182289:parameter/${Envn}/PRESERV/INGEST_FORMAT_IDENTIFIER_BUFFER_SIZE
+        - Name: INGEST_FORMAT_IDENTIFIER_WORKERS
+          ValueFrom: !Sub arn:aws:ssm:us-east-1:997427182289:parameter/${Envn}/PRESERV/INGEST_FORMAT_IDENTIFIER_WORKERS
+        - Name: INGEST_PRESERVATION_UPLOADER_BUFFER_SIZE
+          ValueFrom: !Sub arn:aws:ssm:us-east-1:997427182289:parameter/${Envn}/PRESERV/INGEST_PRESERVATION_UPLOADER_BUFFER_SIZE
+        - Name: INGEST_PRESERVATION_UPLOADER_WORKERS
+          ValueFrom: !Sub arn:aws:ssm:us-east-1:997427182289:parameter/${Envn}/PRESERV/INGEST_PRESERVATION_UPLOADER_WORKERS
+        - Name: INGEST_PRE_FETCH_BUFFER_SIZE
+          ValueFrom: !Sub arn:aws:ssm:us-east-1:997427182289:parameter/${Envn}/PRESERV/INGEST_PRE_FETCH_BUFFER_SIZE
+        - Name: INGEST_PRE_FETCH_WORKERS
+          ValueFrom: !Sub arn:aws:ssm:us-east-1:997427182289:parameter/${Envn}/PRESERV/INGEST_PRE_FETCH_WORKERS
+        - Name: INGEST_STAGING_UPLOADER_BUFFER_SIZE
+          ValueFrom: !Sub arn:aws:ssm:us-east-1:997427182289:parameter/${Envn}/PRESERV/INGEST_STAGING_UPLOADER_BUFFER_SIZE
+        - Name: INGEST_STAGING_UPLOADER_WORKERS
+          ValueFrom: !Sub arn:aws:ssm:us-east-1:997427182289:parameter/${Envn}/PRESERV/INGEST_STAGING_UPLOADER_WORKERS
+        - Name: INGEST_VALIDATOR_BUFFER_SIZE
+          ValueFrom: !Sub arn:aws:ssm:us-east-1:997427182289:parameter/${Envn}/PRESERV/INGEST_VALIDATOR_BUFFER_SIZE
+        - Name: INGEST_VALIDATOR_WORKERS
+          ValueFrom: !Sub arn:aws:ssm:us-east-1:997427182289:parameter/${Envn}/PRESERV/INGEST_VALIDATOR_WORKERS
+        - Name: INGEST_PRESERVATION_VERIFIER_BUFFER_SIZE
+          ValueFrom: !Sub arn:aws:ssm:us-east-1:997427182289:parameter/${Envn}/PRESERV/INGEST_PRESERVATION_VERIFIER_BUFFER_SIZE
+        - Name: INGEST_PRESERVATION_VERIFIER_WORKERS
+          ValueFrom: !Sub arn:aws:ssm:us-east-1:997427182289:parameter/${Envn}/PRESERV/INGEST_PRESERVATION_VERIFIER_WORKERS
+        - Name: BAG_RESTORER_BUFFER_SIZE
+          ValueFrom: !Sub arn:aws:ssm:us-east-1:997427182289:parameter/${Envn}/PRESERV/BAG_RESTORER_BUFFER_SIZE
+        - Name: BAG_RESTORER_WORKERS
+          ValueFrom: !Sub arn:aws:ssm:us-east-1:997427182289:parameter/${Envn}/PRESERV/BAG_RESTORER_WORKERS
+        - Name: REINGEST_MANAGER_BUFFER_SIZE
+          ValueFrom: !Sub arn:aws:ssm:us-east-1:997427182289:parameter/${Envn}/PRESERV/REINGEST_MANAGER_BUFFER_SIZE
+        - Name: REINGEST_MANAGER_WORKERS
+          ValueFrom: !Sub arn:aws:ssm:us-east-1:997427182289:parameter/${Envn}/PRESERV/REINGEST_MANAGER_WORKERS
+        - Name: INGEST_RECORDER_BUFFER_SIZE
+          ValueFrom: !Sub arn:aws:ssm:us-east-1:997427182289:parameter/${Envn}/PRESERV/INGEST_RECORDER_BUFFER_SIZE
+        - Name: INGEST_RECORDER_WORKERS
+          ValueFrom: !Sub arn:aws:ssm:us-east-1:997427182289:parameter/${Envn}/PRESERV/INGEST_RECORDER_WORKERS
+        - Name: BUCKET_GLACIER_DEEP_OH
+          ValueFrom: !Sub arn:aws:ssm:us-east-1:997427182289:parameter/${Envn}/PRESERV/BUCKET_GLACIER_DEEP_OH
+        - Name: BUCKET_GLACIER_DEEP_OR
+          ValueFrom: !Sub arn:aws:ssm:us-east-1:997427182289:parameter/${Envn}/PRESERV/BUCKET_GLACIER_DEEP_OR
+        - Name: BUCKET_GLACIER_DEEP_VA
+          ValueFrom: !Sub arn:aws:ssm:us-east-1:997427182289:parameter/${Envn}/PRESERV/BUCKET_GLACIER_DEEP_VA
+        - Name: BUCKET_GLACIER_OH
+          ValueFrom: !Sub arn:aws:ssm:us-east-1:997427182289:parameter/${Envn}/PRESERV/BUCKET_GLACIER_OH
+        - Name: BUCKET_GLACIER_OR
+          ValueFrom: !Sub arn:aws:ssm:us-east-1:997427182289:parameter/${Envn}/PRESERV/BUCKET_GLACIER_OR
+        - Name: BUCKET_GLACIER_VA
+          ValueFrom: !Sub arn:aws:ssm:us-east-1:997427182289:parameter/${Envn}/PRESERV/BUCKET_GLACIER_VA
+        - Name: BUCKET_STANDARD_OR
+          ValueFrom: !Sub arn:aws:ssm:us-east-1:997427182289:parameter/${Envn}/PRESERV/BUCKET_STANDARD_OR
+        - Name: BUCKET_STANDARD_VA
+          ValueFrom: !Sub arn:aws:ssm:us-east-1:997427182289:parameter/${Envn}/PRESERV/BUCKET_STANDARD_VA
+        - Name: BUCKET_NEWSTORAGEOPTION_OR
+          ValueFrom: !Sub arn:aws:ssm:us-east-1:997427182289:parameter/${Envn}/PRESERV/BUCKET_NEWSTORAGEOPTION_OR
+        - Name: BUCKET_NEWSTORAGEOPTION_TX
+          ValueFrom: !Sub arn:aws:ssm:us-east-1:997427182289:parameter/${Envn}/PRESERV/BUCKET_NEWSTORAGEOPTION_TX
+        - Name: BUCKET_NEWSTORAGEOPTION_VA
+          ValueFrom: !Sub arn:aws:ssm:us-east-1:997427182289:parameter/${Envn}/PRESERV/BUCKET_NEWSTORAGEOPTION_VA
+        - Name: NSQ_LOOKUPD
+          ValueFrom: !Sub arn:aws:ssm:us-east-1:997427182289:parameter/${Envn}/PRESERV/NSQ_LOOKUP
+        - Name: NSQ_URL
+          ValueFrom: !Sub arn:aws:ssm:us-east-1:997427182289:parameter/${Envn}/PRESERV/NSQ_URL
+        - Name: PRESERV_REGISTRY_API_KEY
+          ValueFrom: !Sub arn:aws:ssm:us-east-1:997427182289:parameter/${Envn}/PRESERV/PRESERV_REGISTRY_API_KEY
+        - Name: PRESERV_REGISTRY_API_USER
+          ValueFrom: !Sub arn:aws:ssm:us-east-1:997427182289:parameter/${Envn}/PRESERV/PRESERV_REGISTRY_API_USER
+        - Name: PRESERV_REGISTRY_URL
+          ValueFrom: !Sub arn:aws:ssm:us-east-1:997427182289:parameter/${Envn}/PRESERV/PRESERV_REGISTRY_URL
+        - Name: REDIS_URL
+          ValueFrom: !Sub arn:aws:ssm:us-east-1:997427182289:parameter/${Envn}/PRESERV/REDIS_URL
+        - Name: S3_AWS_HOST
+          ValueFrom: !Sub arn:aws:ssm:us-east-1:997427182289:parameter/${Envn}/PRESERV/S3_AWS_HOST
+        - Name: S3_AWS_KEY
+          ValueFrom: !Sub arn:aws:ssm:us-east-1:997427182289:parameter/${Envn}/PRESERV/S3_AWS_KEY
+        - Name: S3_AWS_SECRET
+          ValueFrom: !Sub arn:aws:ssm:us-east-1:997427182289:parameter/${Envn}/PRESERV/S3_AWS_SECRET
+        - Name: S3_NEWSTORAGEOPTION_HOST_OR
+          ValueFrom: !Sub arn:aws:ssm:us-east-1:997427182289:parameter/${Envn}/PRESERV/S3_NEWSTORAGEOPTION_HOST_OR
+        - Name: S3_NEWSTORAGEOPTION_HOST_TX
+          ValueFrom: !Sub arn:aws:ssm:us-east-1:997427182289:parameter/${Envn}/PRESERV/S3_NEWSTORAGEOPTION_HOST_TX
+        - Name: S3_NEWSTORAGEOPTION_HOST_VA
+          ValueFrom: !Sub arn:aws:ssm:us-east-1:997427182289:parameter/${Envn}/PRESERV/S3_NEWSTORAGEOPTION_HOST_VA
+        - Name: S3_NEWSTORAGEOPTION_KEY
+          ValueFrom: !Sub arn:aws:ssm:us-east-1:997427182289:parameter/${Envn}/PRESERV/S3_NEWSTORAGEOPTION_KEY
+        - Name: S3_NEWSTORAGEOPTION_SECRET
+          ValueFrom: !Sub arn:aws:ssm:us-east-1:997427182289:parameter/${Envn}/PRESERV/S3_NEWSTORAGEOPTION_SECRET
+        - Name: STAGING_BUCKET
+          ValueFrom: !Sub arn:aws:ssm:us-east-1:997427182289:parameter/${Envn}/PRESERV/STAGING_BUCKET
+        - Name: QUEUE_FIXITY_INTERVAL
+          ValueFrom: !Sub arn:aws:ssm:us-east-1:997427182289:parameter/${Envn}/PRESERV/QUEUE_FIXITY_INTERVAL
+        - Name: MAX_FIXITY_ITEMS_PER_RUN
+          ValueFrom: !Sub arn:aws:ssm:us-east-1:997427182289:parameter/${Envn}/PRESERV/MAX_FIXITY_ITEMS_PER_RUN
+        - Name: APT_QUEUE_INTERVAL
+          ValueFrom: !Sub arn:aws:ssm:us-east-1:997427182289:parameter/${Envn}/PRESERV/APT_QUEUE_INTERVAL
+        - Name: INGEST_BUCKET_READER_INTERVAL
+          ValueFrom: !Sub arn:aws:ssm:us-east-1:997427182289:parameter/${Envn}/PRESERV/INGEST_BUCKET_READER_INTERVAL
+        Essential: true
+        StopTimeout: 120
+        Image: 997427182289.dkr.ecr.us-east-1.amazonaws.com/docker-hub/aptrust/object_transfer_copier:7b2f410-qa
+        LinuxParameters: {}
+        SystemControls:
+          - Namespace: "net.ipv4.tcp_keepalive_time"
+            Value: "60"
+          - Namespace: "net.ipv4.tcp_keepalive_intvl"
+            Value: "15"
+          - Namespace: "net.ipv4.tcp_keepalive_probes"
+            Value: "6"
+          - Namespace: "net.ipv4.tcp_fin_timeout"
+            Value: "30"
+          - Namespace: "net.ipv4.tcp_rmem"
+            Value: "4096 87380 16777216"
+          - Namespace: "net.ipv4.tcp_wmem"
+            Value: "4096 87380 16777216"
+        LogConfiguration:
+          LogDriver: awslogs
+          Options:
+            awslogs-group: !Ref LogGroup
+            awslogs-region: !Ref AWS::Region
+            awslogs-stream-prefix: objecttransfercopier
+        Name: objecttransfercopier
+      Cpu: !If [IsStaging,"256","1024"]
+      TaskRoleArn:
+        Fn::ImportValue: !Sub "FargateIAMRole-${DNS}"
+      ExecutionRoleArn:
+        Fn::ImportValue: !Sub "ECSServiceRole-${DNS}"
+      Family: !Sub 'objecttransfercopier-${FamTag}'
+      Memory: !If [IsStaging,"512","2048"]
+      NetworkMode: awsvpc
+      RequiresCompatibilities:
+      - FARGATE
+
+    ObjecttransfercopierService:
+    Type: AWS::ECS::Service
+    Properties:
+      Cluster:
+        Fn::GetAtt:
+        - Cluster
+        - Arn
+      DeploymentConfiguration:
+        MaximumPercent: 200
+        MinimumHealthyPercent: 100
+      DeploymentController:
+        Type: ECS
+      DesiredCount: 2
+      EnableExecuteCommand: true
+    #  LaunchType: FARGATE
+      NetworkConfiguration:
+        AwsvpcConfiguration:
+          AssignPublicIp: ENABLED
+          SecurityGroups:
+          - Fn::ImportValue: !Sub "PreservSecurityGroup-${DNS}"
+          - Fn::ImportValue: !Sub "UnifiedSecurityGroup-${DNS}"
+          Subnets:
+          - Fn::ImportValue: !Sub "PublicSubnet0-${DNS}"
+          - Fn::ImportValue: !Sub "PublicSubnet1-${DNS}"
+      PlatformVersion: 1.4.0
+      PropagateTags: SERVICE
+      SchedulingStrategy: REPLICA
+      ServiceName: ecs-objecttransfercopier
+      ServiceRegistries:
+      - RegistryArn:
+          Fn::GetAtt:
+          - ObjecttransfercopierServiceDiscoveryEntry
+          - Arn
+      Tags:
+      - Key: Environment
+        Value: !Ref "DNS"
+      - Key: MicroServ
+        Value: objecttransfercopier
+      - Key: Service
+        Value: preserv
+      TaskDefinition: !Ref ObjecttransfercopierTaskDefinition
+
+
+  ObjecttransfervalidatorServiceDiscoveryEntry:
+    Type: AWS::ServiceDiscovery::Service
+    Properties:
+      Description: '"objecttransfervalidator" service discovery entry in Cloud
+        Map'
+      DnsConfig:
+        DnsRecords:
+        - TTL: 60
+          Type: A
+        RoutingPolicy: MULTIVALUE
+      HealthCheckCustomConfig:
+        FailureThreshold: 1
+      Name: objecttransfercopier.preserv
+      NamespaceId:
+        Fn::ImportValue: !Sub "NameSpace-${DNS}"
+
+
+  ObjecttransfervalidatorTaskDefinition:
+    Type: AWS::ECS::TaskDefinition
+    Properties:
+      ContainerDefinitions:
+      - Command:
+        - us-east-1.compute.internal
+        - !Ref "DNS"
+        Essential: false
+        Image: 997427182289.dkr.ecr.us-east-1.amazonaws.com/docker-hub/docker/ecs-searchdomain-sidecar:latest
+        LogConfiguration:
+          LogDriver: awslogs
+          Options:
+            awslogs-group: !Ref LogGroup
+            awslogs-region: !Ref AWS::Region
+            awslogs-stream-prefix: sidecar
+        Name: Ingestpreservationuploader_ResolvConf_InitContainer
+      - DependsOn:
+        - Condition: SUCCESS
+          ContainerName: Ingestpreservationuploader_ResolvConf_InitContainer
+        Secrets:
+        - Name: MAX_DAYS_SINCE_LAST_FIXITY
+          ValueFrom: !Sub arn:aws:ssm:us-east-1:997427182289:parameter/${Envn}/PRESERV/MAX_DAYS_SINCE_LAST_FIXITY
+        - Name: LOG_DIR
+          ValueFrom: !Sub arn:aws:ssm:us-east-1:997427182289:parameter/${Envn}/PRESERV/LOG_DIR
+        - Name: APT_DELETE_BUFFER_SIZE
+          ValueFrom: !Sub arn:aws:ssm:us-east-1:997427182289:parameter/${Envn}/PRESERV/APT_DELETE_BUFFER_SIZE
+        - Name: APT_DELETE_WORKERS
+          ValueFrom: !Sub arn:aws:ssm:us-east-1:997427182289:parameter/${Envn}/PRESERV/APT_DELETE_WORKERS
+        - Name: APT_FIXITY_BUFFER_SIZE
+          ValueFrom: !Sub arn:aws:ssm:us-east-1:997427182289:parameter/${Envn}/PRESERV/APT_FIXITY_BUFFER_SIZE
+        - Name: APT_FIXITY_WORKERS
+          ValueFrom: !Sub arn:aws:ssm:us-east-1:997427182289:parameter/${Envn}/PRESERV/APT_FIXITY_WORKERS
+        - Name: FILE_RESTORER_BUFFER_SIZE
+          ValueFrom: !Sub arn:aws:ssm:us-east-1:997427182289:parameter/${Envn}/PRESERV/FILE_RESTORER_BUFFER_SIZE
+        - Name: FILE_RESTORER_WORKERS
+          ValueFrom: !Sub arn:aws:ssm:us-east-1:997427182289:parameter/${Envn}/PRESERV/FILE_RESTORER_WORKERS
+        - Name: GLACIER_RESTORER_BUFFER_SIZE
+          ValueFrom: !Sub arn:aws:ssm:us-east-1:997427182289:parameter/${Envn}/PRESERV/GLACIER_RESTORER_BUFFER_SIZE
+        - Name: GLACIER_RESTORER_WORKERS
+          ValueFrom: !Sub arn:aws:ssm:us-east-1:997427182289:parameter/${Envn}/PRESERV/GLACIER_RESTORER_WORKERS
+        - Name: INGEST_CLEANUP_BUFFER_SIZE
+          ValueFrom: !Sub arn:aws:ssm:us-east-1:997427182289:parameter/${Envn}/PRESERV/INGEST_CLEANUP_BUFFER_SIZE
+        - Name: INGEST_CLEANUP_WORKERS
+          ValueFrom: !Sub arn:aws:ssm:us-east-1:997427182289:parameter/${Envn}/PRESERV/INGEST_CLEANUP_WORKERS
+        - Name: INGEST_FORMAT_IDENTIFIER_BUFFER_SIZE
+          ValueFrom: !Sub arn:aws:ssm:us-east-1:997427182289:parameter/${Envn}/PRESERV/INGEST_FORMAT_IDENTIFIER_BUFFER_SIZE
+        - Name: INGEST_FORMAT_IDENTIFIER_WORKERS
+          ValueFrom: !Sub arn:aws:ssm:us-east-1:997427182289:parameter/${Envn}/PRESERV/INGEST_FORMAT_IDENTIFIER_WORKERS
+        - Name: INGEST_PRESERVATION_UPLOADER_BUFFER_SIZE
+          ValueFrom: !Sub arn:aws:ssm:us-east-1:997427182289:parameter/${Envn}/PRESERV/INGEST_PRESERVATION_UPLOADER_BUFFER_SIZE
+        - Name: INGEST_PRESERVATION_UPLOADER_WORKERS
+          ValueFrom: !Sub arn:aws:ssm:us-east-1:997427182289:parameter/${Envn}/PRESERV/INGEST_PRESERVATION_UPLOADER_WORKERS
+        - Name: INGEST_PRE_FETCH_BUFFER_SIZE
+          ValueFrom: !Sub arn:aws:ssm:us-east-1:997427182289:parameter/${Envn}/PRESERV/INGEST_PRE_FETCH_BUFFER_SIZE
+        - Name: INGEST_PRE_FETCH_WORKERS
+          ValueFrom: !Sub arn:aws:ssm:us-east-1:997427182289:parameter/${Envn}/PRESERV/INGEST_PRE_FETCH_WORKERS
+        - Name: INGEST_STAGING_UPLOADER_BUFFER_SIZE
+          ValueFrom: !Sub arn:aws:ssm:us-east-1:997427182289:parameter/${Envn}/PRESERV/INGEST_STAGING_UPLOADER_BUFFER_SIZE
+        - Name: INGEST_STAGING_UPLOADER_WORKERS
+          ValueFrom: !Sub arn:aws:ssm:us-east-1:997427182289:parameter/${Envn}/PRESERV/INGEST_STAGING_UPLOADER_WORKERS
+        - Name: INGEST_VALIDATOR_BUFFER_SIZE
+          ValueFrom: !Sub arn:aws:ssm:us-east-1:997427182289:parameter/${Envn}/PRESERV/INGEST_VALIDATOR_BUFFER_SIZE
+        - Name: INGEST_VALIDATOR_WORKERS
+          ValueFrom: !Sub arn:aws:ssm:us-east-1:997427182289:parameter/${Envn}/PRESERV/INGEST_VALIDATOR_WORKERS
+        - Name: INGEST_PRESERVATION_VERIFIER_BUFFER_SIZE
+          ValueFrom: !Sub arn:aws:ssm:us-east-1:997427182289:parameter/${Envn}/PRESERV/INGEST_PRESERVATION_VERIFIER_BUFFER_SIZE
+        - Name: INGEST_PRESERVATION_VERIFIER_WORKERS
+          ValueFrom: !Sub arn:aws:ssm:us-east-1:997427182289:parameter/${Envn}/PRESERV/INGEST_PRESERVATION_VERIFIER_WORKERS
+        - Name: BAG_RESTORER_BUFFER_SIZE
+          ValueFrom: !Sub arn:aws:ssm:us-east-1:997427182289:parameter/${Envn}/PRESERV/BAG_RESTORER_BUFFER_SIZE
+        - Name: BAG_RESTORER_WORKERS
+          ValueFrom: !Sub arn:aws:ssm:us-east-1:997427182289:parameter/${Envn}/PRESERV/BAG_RESTORER_WORKERS
+        - Name: REINGEST_MANAGER_BUFFER_SIZE
+          ValueFrom: !Sub arn:aws:ssm:us-east-1:997427182289:parameter/${Envn}/PRESERV/REINGEST_MANAGER_BUFFER_SIZE
+        - Name: REINGEST_MANAGER_WORKERS
+          ValueFrom: !Sub arn:aws:ssm:us-east-1:997427182289:parameter/${Envn}/PRESERV/REINGEST_MANAGER_WORKERS
+        - Name: INGEST_RECORDER_BUFFER_SIZE
+          ValueFrom: !Sub arn:aws:ssm:us-east-1:997427182289:parameter/${Envn}/PRESERV/INGEST_RECORDER_BUFFER_SIZE
+        - Name: INGEST_RECORDER_WORKERS
+          ValueFrom: !Sub arn:aws:ssm:us-east-1:997427182289:parameter/${Envn}/PRESERV/INGEST_RECORDER_WORKERS
+        - Name: BUCKET_GLACIER_DEEP_OH
+          ValueFrom: !Sub arn:aws:ssm:us-east-1:997427182289:parameter/${Envn}/PRESERV/BUCKET_GLACIER_DEEP_OH
+        - Name: BUCKET_GLACIER_DEEP_OR
+          ValueFrom: !Sub arn:aws:ssm:us-east-1:997427182289:parameter/${Envn}/PRESERV/BUCKET_GLACIER_DEEP_OR
+        - Name: BUCKET_GLACIER_DEEP_VA
+          ValueFrom: !Sub arn:aws:ssm:us-east-1:997427182289:parameter/${Envn}/PRESERV/BUCKET_GLACIER_DEEP_VA
+        - Name: BUCKET_GLACIER_OH
+          ValueFrom: !Sub arn:aws:ssm:us-east-1:997427182289:parameter/${Envn}/PRESERV/BUCKET_GLACIER_OH
+        - Name: BUCKET_GLACIER_OR
+          ValueFrom: !Sub arn:aws:ssm:us-east-1:997427182289:parameter/${Envn}/PRESERV/BUCKET_GLACIER_OR
+        - Name: BUCKET_GLACIER_VA
+          ValueFrom: !Sub arn:aws:ssm:us-east-1:997427182289:parameter/${Envn}/PRESERV/BUCKET_GLACIER_VA
+        - Name: BUCKET_STANDARD_OR
+          ValueFrom: !Sub arn:aws:ssm:us-east-1:997427182289:parameter/${Envn}/PRESERV/BUCKET_STANDARD_OR
+        - Name: BUCKET_STANDARD_VA
+          ValueFrom: !Sub arn:aws:ssm:us-east-1:997427182289:parameter/${Envn}/PRESERV/BUCKET_STANDARD_VA
+        - Name: BUCKET_NEWSTORAGEOPTION_OR
+          ValueFrom: !Sub arn:aws:ssm:us-east-1:997427182289:parameter/${Envn}/PRESERV/BUCKET_NEWSTORAGEOPTION_OR
+        - Name: BUCKET_NEWSTORAGEOPTION_TX
+          ValueFrom: !Sub arn:aws:ssm:us-east-1:997427182289:parameter/${Envn}/PRESERV/BUCKET_NEWSTORAGEOPTION_TX
+        - Name: BUCKET_NEWSTORAGEOPTION_VA
+          ValueFrom: !Sub arn:aws:ssm:us-east-1:997427182289:parameter/${Envn}/PRESERV/BUCKET_NEWSTORAGEOPTION_VA
+        - Name: NSQ_LOOKUPD
+          ValueFrom: !Sub arn:aws:ssm:us-east-1:997427182289:parameter/${Envn}/PRESERV/NSQ_LOOKUP
+        - Name: NSQ_URL
+          ValueFrom: !Sub arn:aws:ssm:us-east-1:997427182289:parameter/${Envn}/PRESERV/NSQ_URL
+        - Name: PRESERV_REGISTRY_API_KEY
+          ValueFrom: !Sub arn:aws:ssm:us-east-1:997427182289:parameter/${Envn}/PRESERV/PRESERV_REGISTRY_API_KEY
+        - Name: PRESERV_REGISTRY_API_USER
+          ValueFrom: !Sub arn:aws:ssm:us-east-1:997427182289:parameter/${Envn}/PRESERV/PRESERV_REGISTRY_API_USER
+        - Name: PRESERV_REGISTRY_URL
+          ValueFrom: !Sub arn:aws:ssm:us-east-1:997427182289:parameter/${Envn}/PRESERV/PRESERV_REGISTRY_URL
+        - Name: REDIS_URL
+          ValueFrom: !Sub arn:aws:ssm:us-east-1:997427182289:parameter/${Envn}/PRESERV/REDIS_URL
+        - Name: S3_AWS_HOST
+          ValueFrom: !Sub arn:aws:ssm:us-east-1:997427182289:parameter/${Envn}/PRESERV/S3_AWS_HOST
+        - Name: S3_AWS_KEY
+          ValueFrom: !Sub arn:aws:ssm:us-east-1:997427182289:parameter/${Envn}/PRESERV/S3_AWS_KEY
+        - Name: S3_AWS_SECRET
+          ValueFrom: !Sub arn:aws:ssm:us-east-1:997427182289:parameter/${Envn}/PRESERV/S3_AWS_SECRET
+        - Name: S3_NEWSTORAGEOPTION_HOST_OR
+          ValueFrom: !Sub arn:aws:ssm:us-east-1:997427182289:parameter/${Envn}/PRESERV/S3_NEWSTORAGEOPTION_HOST_OR
+        - Name: S3_NEWSTORAGEOPTION_HOST_TX
+          ValueFrom: !Sub arn:aws:ssm:us-east-1:997427182289:parameter/${Envn}/PRESERV/S3_NEWSTORAGEOPTION_HOST_TX
+        - Name: S3_NEWSTORAGEOPTION_HOST_VA
+          ValueFrom: !Sub arn:aws:ssm:us-east-1:997427182289:parameter/${Envn}/PRESERV/S3_NEWSTORAGEOPTION_HOST_VA
+        - Name: S3_NEWSTORAGEOPTION_KEY
+          ValueFrom: !Sub arn:aws:ssm:us-east-1:997427182289:parameter/${Envn}/PRESERV/S3_NEWSTORAGEOPTION_KEY
+        - Name: S3_NEWSTORAGEOPTION_SECRET
+          ValueFrom: !Sub arn:aws:ssm:us-east-1:997427182289:parameter/${Envn}/PRESERV/S3_NEWSTORAGEOPTION_SECRET
+        - Name: STAGING_BUCKET
+          ValueFrom: !Sub arn:aws:ssm:us-east-1:997427182289:parameter/${Envn}/PRESERV/STAGING_BUCKET
+        - Name: QUEUE_FIXITY_INTERVAL
+          ValueFrom: !Sub arn:aws:ssm:us-east-1:997427182289:parameter/${Envn}/PRESERV/QUEUE_FIXITY_INTERVAL
+        - Name: MAX_FIXITY_ITEMS_PER_RUN
+          ValueFrom: !Sub arn:aws:ssm:us-east-1:997427182289:parameter/${Envn}/PRESERV/MAX_FIXITY_ITEMS_PER_RUN
+        - Name: APT_QUEUE_INTERVAL
+          ValueFrom: !Sub arn:aws:ssm:us-east-1:997427182289:parameter/${Envn}/PRESERV/APT_QUEUE_INTERVAL
+        - Name: INGEST_BUCKET_READER_INTERVAL
+          ValueFrom: !Sub arn:aws:ssm:us-east-1:997427182289:parameter/${Envn}/PRESERV/INGEST_BUCKET_READER_INTERVAL
+        Essential: true
+        StopTimeout: 120
+        Image: 997427182289.dkr.ecr.us-east-1.amazonaws.com/docker-hub/aptrust/ingest_preservation_uploader:7b2f410-qa
+        LinuxParameters: {}
+        SystemControls:
+          - Namespace: "net.ipv4.tcp_keepalive_time"
+            Value: "60"
+          - Namespace: "net.ipv4.tcp_keepalive_intvl"
+            Value: "15"
+          - Namespace: "net.ipv4.tcp_keepalive_probes"
+            Value: "6"
+          - Namespace: "net.ipv4.tcp_fin_timeout"
+            Value: "30"
+          - Namespace: "net.ipv4.tcp_rmem"
+            Value: "4096 87380 16777216"
+          - Namespace: "net.ipv4.tcp_wmem"
+            Value: "4096 87380 16777216"
+        LogConfiguration:
+          LogDriver: awslogs
+          Options:
+            awslogs-group: !Ref LogGroup
+            awslogs-region: !Ref AWS::Region
+            awslogs-stream-prefix: ingestuploader
+        Name: uploader
+      Cpu: !If [IsStaging,"256","1024"]
+      TaskRoleArn:
+        Fn::ImportValue: !Sub "FargateIAMRole-${DNS}"
+      ExecutionRoleArn:
+        Fn::ImportValue: !Sub "ECSServiceRole-${DNS}"
+      Family: !Sub 'uploader-${FamTag}'
+      Memory: !If [IsStaging,"512","2048"]
+      NetworkMode: awsvpc
+      RequiresCompatibilities:
+      - FARGATE
+
+    ObjecttransfervalidatorService:
+    Type: AWS::ECS::Service
+    Properties:
+      Cluster:
+        Fn::GetAtt:
+        - Cluster
+        - Arn
+      DeploymentConfiguration:
+        MaximumPercent: 200
+        MinimumHealthyPercent: 100
+      DeploymentController:
+        Type: ECS
+      DesiredCount: 2
+      EnableExecuteCommand: true
+    #  LaunchType: FARGATE
+      NetworkConfiguration:
+        AwsvpcConfiguration:
+          AssignPublicIp: ENABLED
+          SecurityGroups:
+          - Fn::ImportValue: !Sub "PreservSecurityGroup-${DNS}"
+          - Fn::ImportValue: !Sub "UnifiedSecurityGroup-${DNS}"
+          Subnets:
+          - Fn::ImportValue: !Sub "PublicSubnet0-${DNS}"
+          - Fn::ImportValue: !Sub "PublicSubnet1-${DNS}"
+      PlatformVersion: 1.4.0
+      PropagateTags: SERVICE
+      SchedulingStrategy: REPLICA
+      ServiceName: ecs-uploader
+      ServiceRegistries:
+      - RegistryArn:
+          Fn::GetAtt:
+          - IngestpreservationuploaderServiceDiscoveryEntry
+          - Arn
+      Tags:
+      - Key: Environment
+        Value: !Ref "DNS"
+      - Key: MicroServ
+        Value: uploader
+      - Key: Service
+        Value: preserv
+      TaskDefinition: !Ref IngestpreservationuploaderTaskDefinition
+
+
+  ObjecttransfercleanupServiceDiscoveryEntry:
+    Type: AWS::ServiceDiscovery::Service
+    Properties:
+      Description: '"ingestpreservationuploader" service discovery entry in Cloud
+        Map'
+      DnsConfig:
+        DnsRecords:
+        - TTL: 60
+          Type: A
+        RoutingPolicy: MULTIVALUE
+      HealthCheckCustomConfig:
+        FailureThreshold: 1
+      Name: uploader.preserv
+      NamespaceId:
+        Fn::ImportValue: !Sub "NameSpace-${DNS}"
+
+
+  ObjecttransfercleanupTaskDefinition:
+    Type: AWS::ECS::TaskDefinition
+    Properties:
+      ContainerDefinitions:
+      - Command:
+        - us-east-1.compute.internal
+        - !Ref "DNS"
+        Essential: false
+        Image: 997427182289.dkr.ecr.us-east-1.amazonaws.com/docker-hub/docker/ecs-searchdomain-sidecar:latest
+        LogConfiguration:
+          LogDriver: awslogs
+          Options:
+            awslogs-group: !Ref LogGroup
+            awslogs-region: !Ref AWS::Region
+            awslogs-stream-prefix: sidecar
+        Name: Ingestpreservationuploader_ResolvConf_InitContainer
+      - DependsOn:
+        - Condition: SUCCESS
+          ContainerName: Ingestpreservationuploader_ResolvConf_InitContainer
+        Secrets:
+        - Name: MAX_DAYS_SINCE_LAST_FIXITY
+          ValueFrom: !Sub arn:aws:ssm:us-east-1:997427182289:parameter/${Envn}/PRESERV/MAX_DAYS_SINCE_LAST_FIXITY
+        - Name: LOG_DIR
+          ValueFrom: !Sub arn:aws:ssm:us-east-1:997427182289:parameter/${Envn}/PRESERV/LOG_DIR
+        - Name: APT_DELETE_BUFFER_SIZE
+          ValueFrom: !Sub arn:aws:ssm:us-east-1:997427182289:parameter/${Envn}/PRESERV/APT_DELETE_BUFFER_SIZE
+        - Name: APT_DELETE_WORKERS
+          ValueFrom: !Sub arn:aws:ssm:us-east-1:997427182289:parameter/${Envn}/PRESERV/APT_DELETE_WORKERS
+        - Name: APT_FIXITY_BUFFER_SIZE
+          ValueFrom: !Sub arn:aws:ssm:us-east-1:997427182289:parameter/${Envn}/PRESERV/APT_FIXITY_BUFFER_SIZE
+        - Name: APT_FIXITY_WORKERS
+          ValueFrom: !Sub arn:aws:ssm:us-east-1:997427182289:parameter/${Envn}/PRESERV/APT_FIXITY_WORKERS
+        - Name: FILE_RESTORER_BUFFER_SIZE
+          ValueFrom: !Sub arn:aws:ssm:us-east-1:997427182289:parameter/${Envn}/PRESERV/FILE_RESTORER_BUFFER_SIZE
+        - Name: FILE_RESTORER_WORKERS
+          ValueFrom: !Sub arn:aws:ssm:us-east-1:997427182289:parameter/${Envn}/PRESERV/FILE_RESTORER_WORKERS
+        - Name: GLACIER_RESTORER_BUFFER_SIZE
+          ValueFrom: !Sub arn:aws:ssm:us-east-1:997427182289:parameter/${Envn}/PRESERV/GLACIER_RESTORER_BUFFER_SIZE
+        - Name: GLACIER_RESTORER_WORKERS
+          ValueFrom: !Sub arn:aws:ssm:us-east-1:997427182289:parameter/${Envn}/PRESERV/GLACIER_RESTORER_WORKERS
+        - Name: INGEST_CLEANUP_BUFFER_SIZE
+          ValueFrom: !Sub arn:aws:ssm:us-east-1:997427182289:parameter/${Envn}/PRESERV/INGEST_CLEANUP_BUFFER_SIZE
+        - Name: INGEST_CLEANUP_WORKERS
+          ValueFrom: !Sub arn:aws:ssm:us-east-1:997427182289:parameter/${Envn}/PRESERV/INGEST_CLEANUP_WORKERS
+        - Name: INGEST_FORMAT_IDENTIFIER_BUFFER_SIZE
+          ValueFrom: !Sub arn:aws:ssm:us-east-1:997427182289:parameter/${Envn}/PRESERV/INGEST_FORMAT_IDENTIFIER_BUFFER_SIZE
+        - Name: INGEST_FORMAT_IDENTIFIER_WORKERS
+          ValueFrom: !Sub arn:aws:ssm:us-east-1:997427182289:parameter/${Envn}/PRESERV/INGEST_FORMAT_IDENTIFIER_WORKERS
+        - Name: INGEST_PRESERVATION_UPLOADER_BUFFER_SIZE
+          ValueFrom: !Sub arn:aws:ssm:us-east-1:997427182289:parameter/${Envn}/PRESERV/INGEST_PRESERVATION_UPLOADER_BUFFER_SIZE
+        - Name: INGEST_PRESERVATION_UPLOADER_WORKERS
+          ValueFrom: !Sub arn:aws:ssm:us-east-1:997427182289:parameter/${Envn}/PRESERV/INGEST_PRESERVATION_UPLOADER_WORKERS
+        - Name: INGEST_PRE_FETCH_BUFFER_SIZE
+          ValueFrom: !Sub arn:aws:ssm:us-east-1:997427182289:parameter/${Envn}/PRESERV/INGEST_PRE_FETCH_BUFFER_SIZE
+        - Name: INGEST_PRE_FETCH_WORKERS
+          ValueFrom: !Sub arn:aws:ssm:us-east-1:997427182289:parameter/${Envn}/PRESERV/INGEST_PRE_FETCH_WORKERS
+        - Name: INGEST_STAGING_UPLOADER_BUFFER_SIZE
+          ValueFrom: !Sub arn:aws:ssm:us-east-1:997427182289:parameter/${Envn}/PRESERV/INGEST_STAGING_UPLOADER_BUFFER_SIZE
+        - Name: INGEST_STAGING_UPLOADER_WORKERS
+          ValueFrom: !Sub arn:aws:ssm:us-east-1:997427182289:parameter/${Envn}/PRESERV/INGEST_STAGING_UPLOADER_WORKERS
+        - Name: INGEST_VALIDATOR_BUFFER_SIZE
+          ValueFrom: !Sub arn:aws:ssm:us-east-1:997427182289:parameter/${Envn}/PRESERV/INGEST_VALIDATOR_BUFFER_SIZE
+        - Name: INGEST_VALIDATOR_WORKERS
+          ValueFrom: !Sub arn:aws:ssm:us-east-1:997427182289:parameter/${Envn}/PRESERV/INGEST_VALIDATOR_WORKERS
+        - Name: INGEST_PRESERVATION_VERIFIER_BUFFER_SIZE
+          ValueFrom: !Sub arn:aws:ssm:us-east-1:997427182289:parameter/${Envn}/PRESERV/INGEST_PRESERVATION_VERIFIER_BUFFER_SIZE
+        - Name: INGEST_PRESERVATION_VERIFIER_WORKERS
+          ValueFrom: !Sub arn:aws:ssm:us-east-1:997427182289:parameter/${Envn}/PRESERV/INGEST_PRESERVATION_VERIFIER_WORKERS
+        - Name: BAG_RESTORER_BUFFER_SIZE
+          ValueFrom: !Sub arn:aws:ssm:us-east-1:997427182289:parameter/${Envn}/PRESERV/BAG_RESTORER_BUFFER_SIZE
+        - Name: BAG_RESTORER_WORKERS
+          ValueFrom: !Sub arn:aws:ssm:us-east-1:997427182289:parameter/${Envn}/PRESERV/BAG_RESTORER_WORKERS
+        - Name: REINGEST_MANAGER_BUFFER_SIZE
+          ValueFrom: !Sub arn:aws:ssm:us-east-1:997427182289:parameter/${Envn}/PRESERV/REINGEST_MANAGER_BUFFER_SIZE
+        - Name: REINGEST_MANAGER_WORKERS
+          ValueFrom: !Sub arn:aws:ssm:us-east-1:997427182289:parameter/${Envn}/PRESERV/REINGEST_MANAGER_WORKERS
+        - Name: INGEST_RECORDER_BUFFER_SIZE
+          ValueFrom: !Sub arn:aws:ssm:us-east-1:997427182289:parameter/${Envn}/PRESERV/INGEST_RECORDER_BUFFER_SIZE
+        - Name: INGEST_RECORDER_WORKERS
+          ValueFrom: !Sub arn:aws:ssm:us-east-1:997427182289:parameter/${Envn}/PRESERV/INGEST_RECORDER_WORKERS
+        - Name: BUCKET_GLACIER_DEEP_OH
+          ValueFrom: !Sub arn:aws:ssm:us-east-1:997427182289:parameter/${Envn}/PRESERV/BUCKET_GLACIER_DEEP_OH
+        - Name: BUCKET_GLACIER_DEEP_OR
+          ValueFrom: !Sub arn:aws:ssm:us-east-1:997427182289:parameter/${Envn}/PRESERV/BUCKET_GLACIER_DEEP_OR
+        - Name: BUCKET_GLACIER_DEEP_VA
+          ValueFrom: !Sub arn:aws:ssm:us-east-1:997427182289:parameter/${Envn}/PRESERV/BUCKET_GLACIER_DEEP_VA
+        - Name: BUCKET_GLACIER_OH
+          ValueFrom: !Sub arn:aws:ssm:us-east-1:997427182289:parameter/${Envn}/PRESERV/BUCKET_GLACIER_OH
+        - Name: BUCKET_GLACIER_OR
+          ValueFrom: !Sub arn:aws:ssm:us-east-1:997427182289:parameter/${Envn}/PRESERV/BUCKET_GLACIER_OR
+        - Name: BUCKET_GLACIER_VA
+          ValueFrom: !Sub arn:aws:ssm:us-east-1:997427182289:parameter/${Envn}/PRESERV/BUCKET_GLACIER_VA
+        - Name: BUCKET_STANDARD_OR
+          ValueFrom: !Sub arn:aws:ssm:us-east-1:997427182289:parameter/${Envn}/PRESERV/BUCKET_STANDARD_OR
+        - Name: BUCKET_STANDARD_VA
+          ValueFrom: !Sub arn:aws:ssm:us-east-1:997427182289:parameter/${Envn}/PRESERV/BUCKET_STANDARD_VA
+        - Name: BUCKET_NEWSTORAGEOPTION_OR
+          ValueFrom: !Sub arn:aws:ssm:us-east-1:997427182289:parameter/${Envn}/PRESERV/BUCKET_NEWSTORAGEOPTION_OR
+        - Name: BUCKET_NEWSTORAGEOPTION_TX
+          ValueFrom: !Sub arn:aws:ssm:us-east-1:997427182289:parameter/${Envn}/PRESERV/BUCKET_NEWSTORAGEOPTION_TX
+        - Name: BUCKET_NEWSTORAGEOPTION_VA
+          ValueFrom: !Sub arn:aws:ssm:us-east-1:997427182289:parameter/${Envn}/PRESERV/BUCKET_NEWSTORAGEOPTION_VA
+        - Name: NSQ_LOOKUPD
+          ValueFrom: !Sub arn:aws:ssm:us-east-1:997427182289:parameter/${Envn}/PRESERV/NSQ_LOOKUP
+        - Name: NSQ_URL
+          ValueFrom: !Sub arn:aws:ssm:us-east-1:997427182289:parameter/${Envn}/PRESERV/NSQ_URL
+        - Name: PRESERV_REGISTRY_API_KEY
+          ValueFrom: !Sub arn:aws:ssm:us-east-1:997427182289:parameter/${Envn}/PRESERV/PRESERV_REGISTRY_API_KEY
+        - Name: PRESERV_REGISTRY_API_USER
+          ValueFrom: !Sub arn:aws:ssm:us-east-1:997427182289:parameter/${Envn}/PRESERV/PRESERV_REGISTRY_API_USER
+        - Name: PRESERV_REGISTRY_URL
+          ValueFrom: !Sub arn:aws:ssm:us-east-1:997427182289:parameter/${Envn}/PRESERV/PRESERV_REGISTRY_URL
+        - Name: REDIS_URL
+          ValueFrom: !Sub arn:aws:ssm:us-east-1:997427182289:parameter/${Envn}/PRESERV/REDIS_URL
+        - Name: S3_AWS_HOST
+          ValueFrom: !Sub arn:aws:ssm:us-east-1:997427182289:parameter/${Envn}/PRESERV/S3_AWS_HOST
+        - Name: S3_AWS_KEY
+          ValueFrom: !Sub arn:aws:ssm:us-east-1:997427182289:parameter/${Envn}/PRESERV/S3_AWS_KEY
+        - Name: S3_AWS_SECRET
+          ValueFrom: !Sub arn:aws:ssm:us-east-1:997427182289:parameter/${Envn}/PRESERV/S3_AWS_SECRET
+        - Name: S3_NEWSTORAGEOPTION_HOST_OR
+          ValueFrom: !Sub arn:aws:ssm:us-east-1:997427182289:parameter/${Envn}/PRESERV/S3_NEWSTORAGEOPTION_HOST_OR
+        - Name: S3_NEWSTORAGEOPTION_HOST_TX
+          ValueFrom: !Sub arn:aws:ssm:us-east-1:997427182289:parameter/${Envn}/PRESERV/S3_NEWSTORAGEOPTION_HOST_TX
+        - Name: S3_NEWSTORAGEOPTION_HOST_VA
+          ValueFrom: !Sub arn:aws:ssm:us-east-1:997427182289:parameter/${Envn}/PRESERV/S3_NEWSTORAGEOPTION_HOST_VA
+        - Name: S3_NEWSTORAGEOPTION_KEY
+          ValueFrom: !Sub arn:aws:ssm:us-east-1:997427182289:parameter/${Envn}/PRESERV/S3_NEWSTORAGEOPTION_KEY
+        - Name: S3_NEWSTORAGEOPTION_SECRET
+          ValueFrom: !Sub arn:aws:ssm:us-east-1:997427182289:parameter/${Envn}/PRESERV/S3_NEWSTORAGEOPTION_SECRET
+        - Name: STAGING_BUCKET
+          ValueFrom: !Sub arn:aws:ssm:us-east-1:997427182289:parameter/${Envn}/PRESERV/STAGING_BUCKET
+        - Name: QUEUE_FIXITY_INTERVAL
+          ValueFrom: !Sub arn:aws:ssm:us-east-1:997427182289:parameter/${Envn}/PRESERV/QUEUE_FIXITY_INTERVAL
+        - Name: MAX_FIXITY_ITEMS_PER_RUN
+          ValueFrom: !Sub arn:aws:ssm:us-east-1:997427182289:parameter/${Envn}/PRESERV/MAX_FIXITY_ITEMS_PER_RUN
+        - Name: APT_QUEUE_INTERVAL
+          ValueFrom: !Sub arn:aws:ssm:us-east-1:997427182289:parameter/${Envn}/PRESERV/APT_QUEUE_INTERVAL
+        - Name: INGEST_BUCKET_READER_INTERVAL
+          ValueFrom: !Sub arn:aws:ssm:us-east-1:997427182289:parameter/${Envn}/PRESERV/INGEST_BUCKET_READER_INTERVAL
+        Essential: true
+        StopTimeout: 120
+        Image: 997427182289.dkr.ecr.us-east-1.amazonaws.com/docker-hub/aptrust/ingest_preservation_uploader:7b2f410-qa
+        LinuxParameters: {}
+        SystemControls:
+          - Namespace: "net.ipv4.tcp_keepalive_time"
+            Value: "60"
+          - Namespace: "net.ipv4.tcp_keepalive_intvl"
+            Value: "15"
+          - Namespace: "net.ipv4.tcp_keepalive_probes"
+            Value: "6"
+          - Namespace: "net.ipv4.tcp_fin_timeout"
+            Value: "30"
+          - Namespace: "net.ipv4.tcp_rmem"
+            Value: "4096 87380 16777216"
+          - Namespace: "net.ipv4.tcp_wmem"
+            Value: "4096 87380 16777216"
+        LogConfiguration:
+          LogDriver: awslogs
+          Options:
+            awslogs-group: !Ref LogGroup
+            awslogs-region: !Ref AWS::Region
+            awslogs-stream-prefix: ingestuploader
+        Name: uploader
+      Cpu: !If [IsStaging,"256","1024"]
+      TaskRoleArn:
+        Fn::ImportValue: !Sub "FargateIAMRole-${DNS}"
+      ExecutionRoleArn:
+        Fn::ImportValue: !Sub "ECSServiceRole-${DNS}"
+      Family: !Sub 'uploader-${FamTag}'
+      Memory: !If [IsStaging,"512","2048"]
+      NetworkMode: awsvpc
+      RequiresCompatibilities:
+      - FARGATE
+
+    ObjecttransfercleanupService:
+    Type: AWS::ECS::Service
+    Properties:
+      Cluster:
+        Fn::GetAtt:
+        - Cluster
+        - Arn
+      DeploymentConfiguration:
+        MaximumPercent: 200
+        MinimumHealthyPercent: 100
+      DeploymentController:
+        Type: ECS
+      DesiredCount: 2
+      EnableExecuteCommand: true
+    #  LaunchType: FARGATE
+      NetworkConfiguration:
+        AwsvpcConfiguration:
+          AssignPublicIp: ENABLED
+          SecurityGroups:
+          - Fn::ImportValue: !Sub "PreservSecurityGroup-${DNS}"
+          - Fn::ImportValue: !Sub "UnifiedSecurityGroup-${DNS}"
+          Subnets:
+          - Fn::ImportValue: !Sub "PublicSubnet0-${DNS}"
+          - Fn::ImportValue: !Sub "PublicSubnet1-${DNS}"
+      PlatformVersion: 1.4.0
+      PropagateTags: SERVICE
+      SchedulingStrategy: REPLICA
+      ServiceName: ecs-uploader
+      ServiceRegistries:
+      - RegistryArn:
+          Fn::GetAtt:
+          - IngestpreservationuploaderServiceDiscoveryEntry
+          - Arn
+      Tags:
+      - Key: Environment
+        Value: !Ref "DNS"
+      - Key: MicroServ
+        Value: uploader
+      - Key: Service
+        Value: preserv
+      TaskDefinition: !Ref IngestpreservationuploaderTaskDefinition
+    
+
   #Scaling and Alarms for Preserv-Services
 
   #Staging Uploader Alarms removed temporarily and a static solution chosen for stability for now. They can be added back.
